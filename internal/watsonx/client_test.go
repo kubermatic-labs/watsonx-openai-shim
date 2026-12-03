@@ -99,7 +99,7 @@ func (f *fakeWatsonx) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"access_token": f.issueToken(),
 			"expiration":   time.Now().Add(time.Hour).Unix(),
 		})
-	case chatPath, chatStreamPath:
+	case chatPath, chatStreamPath, embeddingsPath:
 		f.serveChat(w, r)
 	case modelSpecsPath:
 		f.serveModels(w, r, f.modelPages)
@@ -454,4 +454,45 @@ func TestTokenExpiry(t *testing.T) {
 			assert.Equal(t, exp, got)
 		})
 	}
+}
+
+func TestClientEmbeddings(t *testing.T) {
+	for _, mode := range []AuthMode{AuthModeIAM, AuthModeCPD} {
+		t.Run(string(mode), func(t *testing.T) {
+			client, fake := newTestClient(t, mode)
+			fake.chatBody = `{"model_id":"` + testModel + `","results":[{"embedding":[0.5,-1]},{"embedding":[0.25,2]}],` +
+				`"created_at":"2026-12-03T12:00:00.000Z","input_token_count":7}`
+
+			resp, err := client.Embeddings(t.Context(), &EmbeddingsRequest{ModelID: testModel, Inputs: []string{"Hallo", "Welt"}})
+			require.NoError(t, err)
+
+			assert.Equal(t, &EmbeddingsResponse{
+				ModelID:         testModel,
+				Results:         []EmbeddingResult{{Embedding: []float64{0.5, -1}}, {Embedding: []float64{0.25, 2}}},
+				InputTokenCount: 7,
+			}, resp)
+
+			require.Len(t, fake.requests, 1)
+			req := fake.requests[0]
+			assert.Equal(t, embeddingsPath, req.path)
+			assert.Equal(t, "version="+embeddingsAPIVersion, req.query)
+			assert.Equal(t, map[string]any{
+				"model_id":   testModel,
+				"project_id": testProjectID,
+				"inputs":     []any{"Hallo", "Welt"},
+			}, req.body)
+		})
+	}
+}
+
+func TestClientEmbeddingsError(t *testing.T) {
+	client, fake := newTestClient(t, AuthModeIAM)
+	fake.chatStatus = http.StatusNotFound
+	fake.chatBody = `{"errors":[{"code":"model_not_supported","message":"Model 'x' is not supported"}]}`
+
+	_, err := client.Embeddings(t.Context(), &EmbeddingsRequest{ModelID: "x", Inputs: []string{"Hallo"}})
+
+	var apiErr *APIError
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, http.StatusNotFound, apiErr.StatusCode)
 }

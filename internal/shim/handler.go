@@ -38,6 +38,7 @@ type Client interface {
 	Chat(ctx context.Context, req *watsonx.ChatRequest) (*watsonx.ChatResponse, error)
 	ChatStream(ctx context.Context, req *watsonx.ChatRequest) (*watsonx.Stream, error)
 	ListModels(ctx context.Context) ([]watsonx.FoundationModel, error)
+	Embeddings(ctx context.Context, req *watsonx.EmbeddingsRequest) (*watsonx.EmbeddingsResponse, error)
 }
 
 // Options configures the handler.
@@ -66,6 +67,7 @@ func NewHandler(client Client, opts Options) (*Handler, error) {
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/chat/completions", h.handleChatCompletions)
+	mux.HandleFunc("POST /v1/embeddings", h.handleEmbeddings)
 	mux.HandleFunc("GET /v1/models", h.handleModels)
 	mux.HandleFunc("GET /v1/models/{id...}", h.handleModel)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

@@ -9,6 +9,7 @@ On IBM Cloud Pak for Data (CPD), it also calls `/ml/v4/custom_foundation_models`
 ## Endpoints
 
 - `POST /v1/chat/completions`: chat completions, streamed and non-streamed.
+- `POST /v1/embeddings`: embeddings of a string or an array of strings, as floats or base64.
 - `GET /v1/models`: the models watsonx.ai offers.
 - `GET /v1/models/{id}`: a single model watsonx.ai offers.
 - `GET /healthz`: liveness check.
@@ -110,6 +111,7 @@ The rules to translate from the watsonx.ai to the OpenAI API are documented [her
 
 - `/v1/models` lists all foundation models, including models without chat support.
 - If the custom foundation models cannot be fetched on CPD, `/v1/models` fails with 502.
+- `/v1/embeddings` does not support token arrays as input and the `dimensions` parameter.
 - Streamed tool calls are assembled based on the format [IBM's Node SDK](https://github.com/IBM/watsonx-ai-node-sdk) expects.
   However, the `ibm/ibm-defence-4-0-small` model returns tool calls as regular content chunks, formatted as Python-dict and prefixed with `<|tool_call|>` which the shim doesn't convert into a tool call but passes on to the client as is, e.g.: `<|tool_call|>{'name': 'bash', 'arguments': {'command': 'fortune | cowsay | lolcat'}}`.
   Also, in case of the `ibm/granite-8b-code-instruct` model, the response even says that `--tool-call-parser` must be specified on the server for that to work.

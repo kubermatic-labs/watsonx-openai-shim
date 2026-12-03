@@ -51,7 +51,10 @@ type fakeClient struct {
 	models []watsonx.FoundationModel
 	err    error
 
-	req *watsonx.ChatRequest
+	embeddings *watsonx.EmbeddingsResponse
+
+	req           *watsonx.ChatRequest
+	embeddingsReq *watsonx.EmbeddingsRequest
 }
 
 func (f *fakeClient) Chat(_ context.Context, req *watsonx.ChatRequest) (*watsonx.ChatResponse, error) {
@@ -66,6 +69,11 @@ func (f *fakeClient) ChatStream(_ context.Context, req *watsonx.ChatRequest) (*w
 	}
 
 	return watsonx.NewStream(io.NopCloser(strings.NewReader(f.stream))), nil
+}
+
+func (f *fakeClient) Embeddings(_ context.Context, req *watsonx.EmbeddingsRequest) (*watsonx.EmbeddingsResponse, error) {
+	f.embeddingsReq = req
+	return f.embeddings, f.err
 }
 
 func (f *fakeClient) ListModels(_ context.Context) ([]watsonx.FoundationModel, error) {
